@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>PERI UP Rechner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .card:hover { transform: scale(1.03); transition: 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .svg-container {
+            height: 180px; overflow: hidden; border-bottom: 1px solid #eee;
+            background: #f8f9fa; display: flex; align-items: center; justify-content: center;
+        }
+        .svg-container svg { max-height: 100%; width: auto; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <h1 class="text-center mb-5">PERI UP Statik-Rechner</h1>
+        <div class="row row-cols-1 row-cols-md-2 g-4 justify-content-center">
+            {% for id, sys in systems.items() %}
+            <div class="col">
+                <div class="card h-100 text-center shadow-sm">
+                    <div class="svg-container">{{ sys.svg | safe }}</div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ sys.name }}</h5>
+                        <p class="card-text text-muted">{{ sys.desc }}</p>
+                        <a href="/calc/{{ id }}" class="btn btn-danger stretched-link">Auswählen</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

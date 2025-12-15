@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>PERI Engineering Rechner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .blueprint-container {
+            background-color: #fff;
+            background-image: linear-gradient(#e5e5e5 1px, transparent 1px), linear-gradient(90deg, #e5e5e5 1px, transparent 1px);
+            background-size: 20px 20px; border: 2px solid #343a40; border-radius: 4px; padding: 20px; text-align: center;
+        }
+        .input-yellow { background-color: #fffde7; border-color: #f0ad4e; }
+        .input-yellow:focus { background-color: #fff; border-color: #f0ad4e; box-shadow: 0 0 0 0.25rem rgba(240, 173, 78, 0.25); }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5" style="max-width: 900px;">
+        <a href="/" class="btn btn-outline-secondary mb-4">← Hauptmenü</a>
+        
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h3 class="mb-0">{{ system.name }}</h3>
+            </div>
+            <div class="card-body">
+                
+                <div class="text-center mb-4 border-bottom pb-3">
+                    {{ system.svg | safe }}
+                </div>
+                
+                <form method="POST" class="row g-3">
+                    
+                    {% if system.mode == 'bay' %}
+                        <div class="col-md-6"><label class="form-label fw-bold">Riegel Länge (mm) [L]:</label><input type="number" name="length" class="form-control input-yellow" placeholder="2500" required></div>
+                        <div class="col-md-6"><label class="form-label fw-bold">Lastbreite (mm) [B]:</label><input type="number" name="width" class="form-control input-yellow" placeholder="3000" required></div>
+                        <div class="col-12 mt-4"><button type="submit" class="btn btn-danger w-100">Berechnen</button></div>
+
+                    {% elif system.mode == 'spatial' %}
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Verkehrslast (kN/m²):</label>
+                            <select name="q_load" class="form-select input-yellow">
+                                <option value="1.0">1.0 kN/m²</option>
+                                <option value="1.5">1.5 kN/m²</option>
+                                <option value="2.0" selected>2.0 kN/m²</option>
+                                <option value="2.5">2.5 kN/m²</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Raster X (m):</label><input type="number" step="0.01" name="rx" class="form-control input-yellow" placeholder="2.50" required></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Raster Y (m):</label><input type="number" step="0.01" name="ry" class="form-control input-yellow" placeholder="1.00" required></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Höhe (m):</label><input type="number" step="0.1" name="height" class="form-control input-yellow" placeholder="10.0" required></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Knicklänge (m):</label><input type="number" step="0.5" name="knick_len" class="form-control input-yellow" placeholder="2.0" required></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Belagsdichte (%):</label><input type="number" step="1" name="density" class="form-control input-yellow" value="100" required></div>
+                        <div class="col-12 mt-4"><button type="submit" class="btn btn-warning w-100">Lasten berechnen</button></div>
+
+                    {% elif system.mode == 'beam' %}
+                        <div class="col-md-4"><label class="form-label fw-bold">Last P (kN):</label><input type="number" step="0.1" name="P" class="form-control input-yellow" required></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Abstand a (m):</label><input type="number" step="0.01" name="a" class="form-control input-yellow" required></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">Abstand b (m):</label><input type="number" step="0.01" name="b" class="form-control input-yellow" required></div>
+                        <div class="col-12 mt-4"><button type="submit" class="btn btn-info w-100 text-white">Berechnen</button></div>
+                    {% endif %}
+                </form>
+
+                {% if results %}
+                    <hr class="my-4">
+
+                    {% if results.bay %}
+                        <div class="card border-{{ results.check.color }} mb-3">
+                            <div class="card-header bg-{{ results.check.color }} text-white fw-bold">
+                                Ergebnis für Riegel L = {{ results.check.len }} mm
+                            </div>
+                            <div class="card-body text-center">
+                                <h2 class="card-title mb-3">{{ results.check.type }}</h2>
+                                <h4 class="card-text">{{ results.check.msg }}</h4>
+                                <hr>
+                                <div class="row mt-3">
+                                    <div class="col-6 border-end">
+                                        <small class="text-muted">Lastbreite</small><br>
+                                        <strong>{{ results.check.width }} mm</strong>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Linienlast q</small><br>
+                                        <strong>{{ results.check.q_act }} kN/m</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mt-3 small">
+                            <i class="bi bi-info-circle"></i> Basis: Lastklasse 3 (2.00 kN/m²).
+                        </div>
+
+                    {% elif results.spatial %}
+                        <h4 class="mb-3">Lastberechnung (Raumgerüst):</h4>
+                        <div class="row text-center mb-4">
+                            <div class="col-md-4"><div class="p-3 border rounded bg-light"><small>Eigengewicht</small><br><strong>{{ results.f_dead }} kN</strong></div></div>
+                            <div class="col-md-4"><div class="p-3 border rounded bg-light"><small>Verkehrslast</small><br><strong>{{ results.f_live }} kN</strong></div></div>
+                            <div class="col-md-4"><div class="p-3 border border-primary bg-white"><small class="text-primary">Gesamt F</small><br><strong class="fs-4">{{ results.f_total }} kN</strong></div></div>
+                        </div>
+                        <div class="alert alert-{{ 'success' if results.ref_check.status == 'OK' else 'danger' }} mb-4">
+                            <strong>Standard Check (für q={{ results.ref_check.q }}):</strong> Zulässig {{ results.ref_check.zul }} kN -> Status: {{ results.ref_check.status }}
+                        </div>
+                        <h5 class="mb-2">Prüfung Stiel 48.3 x 3.6 (S355):</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm text-center align-middle"><thead class="table-dark"><tr><th>Knicklänge (cm)</th><th>Zul. N (kN)</th><th>Status</th></tr></thead>
+                                <tbody>{% for row in results.s355_table %}<tr class="table-{{ row.color }}"><td>{{ row.l }}</td><td>{{ row.n }}</td><td><strong>{{ row.status }}</strong></td></tr>{% endfor %}</tbody>
+                            </table>
+                        </div>
+
+                    {% elif results.beam %}
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3"><div class="p-2 border bg-light text-center rounded"><small>Länge</small><br><strong>{{ results.res.L }} m</strong></div></div>
+                            <div class="col-md-3"><div class="p-2 border bg-light text-center rounded"><small>A (Q+)</small><br><strong>{{ results.res.A }} kN</strong></div></div>
+                            <div class="col-md-3"><div class="p-2 border bg-light text-center rounded"><small>B (Q-)</small><br><strong>{{ results.res.B }} kN</strong></div></div>
+                            <div class="col-md-3"><div class="p-2 border border-primary bg-light text-center rounded"><small>Moment M</small><br><strong class="text-primary">{{ results.res.M_max }} kNm</strong></div></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle text-center">
+                                <thead class="table-dark"><tr><th>Träger</th><th>Zul. M</th><th>Zul. Q</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    {% for prof in results.res.profiles %}
+                                    <tr class="table-{{ prof.color }}">
+                                        <td class="text-start fw-bold">{{ prof.name }}</td>
+                                        <td>{{ prof.M_rd }}</td><td>{{ prof.V_rd }}</td>
+                                        <td><span class="badge bg-{{ prof.color }}">{{ prof.status }}</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
